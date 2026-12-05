@@ -309,13 +309,24 @@ def reviews_html():
                f'<span>{data["count"]} Google reviews</span></a>')
     wall = f"""<div class="rtrack-wrap">
       <div class="rtrack" id="rtrack" tabindex="0" aria-label="Google reviews">{''.join(cards)}</div>
+      <div class="rprogress" aria-hidden="true"><span id="rprogress-bar"></span></div>
       <div class="rnav"><button type="button" class="rnav-btn" data-dir="-1" aria-label="Previous reviews">←</button><button type="button" class="rnav-btn" data-dir="1" aria-label="Next reviews">→</button><a href="{esc(data["profile_url"])}" target="_blank" rel="noopener">Read all reviews on Google →</a></div>
     </div>
     <script>
     (function(){{
       var t=document.getElementById('rtrack');if(!t)return;
       document.querySelectorAll('.rnav-btn').forEach(function(b){{b.addEventListener('click',function(){{var c=t.querySelector('.rcard');t.scrollBy({{left:(c?c.offsetWidth+20:320)*+b.dataset.dir,behavior:'smooth'}});}});}});
-      t.querySelectorAll('.rcard').forEach(function(card){{
+      var bar=document.getElementById('rprogress-bar'),cards=t.querySelectorAll('.rcard');
+      function progress(){{var max=t.scrollWidth-t.clientWidth;var visible=t.clientWidth/t.scrollWidth;var p=max>0?t.scrollLeft/max:1;bar.style.width=(visible+(1-visible)*p)*100+'%';}}
+      t.addEventListener('scroll',function(){{window.requestAnimationFrame(progress);}},{{passive:true}});window.addEventListener('resize',progress);progress();
+      if('IntersectionObserver' in window){{
+        var focus=new IntersectionObserver(function(es){{es.forEach(function(e){{e.target.classList.toggle('dim',e.intersectionRatio<0.9);}});}},{{root:t,threshold:[0,0.9,1]}});
+        cards.forEach(function(c){{focus.observe(c);}});
+        var wrap=t.closest('.rtrack-wrap');wrap.classList.add('pre');
+        var reveal=new IntersectionObserver(function(es){{es.forEach(function(e){{if(e.isIntersecting){{wrap.classList.add('in');reveal.disconnect();setTimeout(function(){{wrap.classList.add('done');}},1400);}}}});}},{{threshold:0.25}});
+        reveal.observe(wrap);
+      }}
+      cards.forEach(function(card,i){{card.style.setProperty('--i',i);
         var q=card.querySelector('.rcard-text'),btn=card.querySelector('.rcard-more');
         if(q.scrollHeight>q.clientHeight+2){{btn.hidden=false;}}
         btn.addEventListener('click',function(){{var open=card.classList.toggle('open');btn.textContent=open?'Show less':'Read more';btn.setAttribute('aria-expanded',open);}});
