@@ -285,6 +285,19 @@ def inner(page, pages_by_path, posts):
 {cta}"""
 
 
+def reviews_html():
+    data = json.loads((ROOT / "content" / "reviews.json").read_text())
+    stars = lambda n: f'<span class="stars" role="img" aria-label="{n} out of 5 stars">' + "★" * n + "</span>"
+    cards = "".join(
+        f'<figure class="review">{stars(r["stars"])}<blockquote>{esc(r["text"])}</blockquote>'
+        f'<figcaption>{esc(r["name"])} <span>· Google review</span></figcaption></figure>'
+        for r in data["reviews"])
+    summary = (f'<a class="review-summary" href="{esc(data["profile_url"])}" target="_blank" rel="noopener">'
+               f'<strong>{data["rating"]}</strong><span class="stars" aria-hidden="true">★★★★★</span>'
+               f'<span>{data["count"]} Google reviews · Read them all →</span></a>')
+    return summary, f'<div class="review-wall">{cards}</div>'
+
+
 def main():
     pages = json.loads((ROOT / "content" / "pages.json").read_text())
     pages_by_path = {p["p"]: p for p in pages}
@@ -297,7 +310,8 @@ def main():
     for page in pages:
         path = page["p"]
         if path == "/":
-            body = fill(home_tpl, path, {"LATEST_POSTS": post_rows(posts, 3)})
+            summary, wall = reviews_html()
+            body = fill(home_tpl, path, {"LATEST_POSTS": post_rows(posts, 3), "REVIEW_SUMMARY": summary, "REVIEWS": wall})
             out = OUT / "index.html"
         else:
             body = inner(page, pages_by_path, posts)
