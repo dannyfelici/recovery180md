@@ -41,7 +41,7 @@ To preview locally: `python3 build.py && cd dist && python3 -m http.server`.
 
 ## Before launch
 
-Remove the staging protections: the `noindex` meta tag and staging bar in `build.py`, the `X-Robots-Tag` line in `_headers`, and the `Disallow: /` line in `robots.txt`.
+Build with `SITE_URL=https://recovery180md.com` (or change its default in `build.py`) so share previews point at the live domain. Remove the staging protections: the `noindex` meta tag and staging bar in `build.py`, the `X-Robots-Tag` line in `_headers`, and the `Disallow: /` line in `robots.txt`.
 
 ## Not migrated
 

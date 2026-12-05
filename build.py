@@ -23,6 +23,8 @@ ROOT = Path(__file__).parent
 BASE = os.environ.get("BASE", "").rstrip("/")
 OUT = ROOT / "dist"
 LIVE = "https://recovery180md.com"
+# Absolute base for share (Open Graph) image URLs. Set SITE_URL to the live domain at launch.
+SITE_URL = os.environ.get("SITE_URL", "https://recovery180md.jaclyn-e97.workers.dev").rstrip("/")
 
 ICONS = {
     "ICON_ARROW": '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -112,6 +114,17 @@ def doc(page, body):
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(page.get('m'))}">
 <link rel="canonical" href="{LIVE}{page['p']}">
+<meta property="og:type" content="{'article' if page['p'].startswith('/blog/') else 'website'}">
+<meta property="og:site_name" content="Recovery 180">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(page.get('m'))}">
+<meta property="og:url" content="{LIVE}{page['p']}">
+<meta property="og:image" content="{SITE_URL}/assets/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Recovery 180">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{SITE_URL}/assets/img/share.png">
 <link rel="icon" href="{u('/assets/img/logo.png')}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
