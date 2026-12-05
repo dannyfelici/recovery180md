@@ -1,3 +1,4 @@
+<div class="topbar topbar-float" id="floatbar" aria-hidden="true"><div class="wrap">{{HEADER}}</div></div>
 <div class="hero-shell">
 <section class="hero">
   {{HEADER}}
@@ -31,14 +32,8 @@
 </section>
 </div>
 
-<div class="wrap">
-  <div class="trust">
-    <a class="big" href="tel:4432898606"><span class="icon">{{ICON_PHONE_MINT}}</span><span><small>Call or text, any hour</small><strong>(443) 289-8606</strong></span></a>
-    <p>Same-day admissions are often possible. Email <a href="mailto:admissions@recovery180md.com">admissions@recovery180md.com</a></p>
-  </div>
-</div>
 
-<section class="section" style="padding-top:120px">
+<section class="section about-after-hero">
   <div class="wrap split">
     <img class="about-photo" src="{{BASE}}/assets/img/group-session.jpg" alt="Adults talking together in a group therapy session" width="960" height="1200" loading="lazy">
     <div class="stack">
@@ -147,3 +142,11 @@
     </div>
   </div>
 </section>
+
+<script>
+(function(){
+  var bar=document.getElementById('floatbar'),hero=document.querySelector('.hero .site-header');if(!bar||!hero)return;
+  function check(){var show=hero.getBoundingClientRect().bottom<0;bar.classList.toggle('show',show);bar.setAttribute('aria-hidden',show?'false':'true');bar.inert=!show;}
+  window.addEventListener('scroll',function(){window.requestAnimationFrame(check);},{passive:true});check();
+})();
+</script>

@@ -256,7 +256,6 @@ p{margin:0}
 /* Phone layout */
 @media (max-width:640px){
   .section{padding-block:64px}
-  .section[style*="padding-top:120px"]{padding-top:72px!important}
   .hero-shell{padding:8px 8px 0}
   .hero{border-radius:22px}
   .hero-body{padding-top:40px;gap:32px}
@@ -298,3 +297,17 @@ p{margin:0}
   .rtrack{scroll-behavior:auto}
 }
 .rtrack-wrap.done .rcard{transition-delay:0s!important}
+
+/* Homepage sticky header: slides in once the hero header scrolls away */
+.topbar-float{position:fixed;left:0;right:0;top:0;transform:translateY(-110%);transition:transform .3s ease;box-shadow:0 6px 24px rgba(7,28,33,.12)}
+.topbar-float.show{transform:none}
+.about-after-hero{padding-top:220px}
+@media (max-width:1100px){.about-after-hero{padding-top:72px}}
+@media (prefers-reduced-motion:reduce){.topbar-float{transition:none}}
+
+@media (max-width:1080px){
+  .site-header>.call{display:flex;margin-left:auto}
+  .site-header>.call>span:last-child{display:none}
+  .site-header{gap:12px}
+  .mobile-nav{max-height:calc(100vh - 110px);overflow-y:auto;overscroll-behavior:contain}
+}
