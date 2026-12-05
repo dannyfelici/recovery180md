@@ -163,10 +163,16 @@ def migrate_box(page):
     </div>"""
 
 
+def nice_date(iso):
+    from datetime import date
+    d = date.fromisoformat(iso)
+    return f"{d.strftime('%B')} {d.day}, {d.year}"
+
+
 def post_rows(posts, n=None):
     rows = []
     for p in posts[:n] if n else posts:
-        date = f'<span class="cat">{esc(p.get("dt"))}</span>' if p.get("dt") else '<span class="cat">Article</span>'
+        date = f'<span class="cat">{nice_date(p["dt"])}</span>' if p.get("dt") else '<span class="cat">Article</span>'
         thumb = f'<img class="thumb" src="{u(p["img"])}" alt="" loading="lazy">' if p.get("img") and p["img"].startswith("/") else '<span class="thumb"></span>'
         rows.append(f'<a class="post-row" href="{u(p["p"])}">{thumb}<span>{date}<span class="ttl">{esc(p.get("h1") or p.get("t"))}</span></span></a>')
     return "\n".join(rows)
@@ -288,14 +294,35 @@ def inner(page, pages_by_path, posts):
 def reviews_html():
     data = json.loads((ROOT / "content" / "reviews.json").read_text())
     stars = lambda n: f'<span class="stars" role="img" aria-label="{n} out of 5 stars">' + "★" * n + "</span>"
-    cards = "".join(
-        f'<figure class="review">{stars(r["stars"])}<blockquote>{esc(r["text"])}</blockquote>'
-        f'<figcaption>{esc(r["name"])} <span>· Google review</span></figcaption></figure>'
-        for r in data["reviews"])
+    cards = []
+    for i, r in enumerate(data["reviews"]):
+        initial = esc(r["name"][0])
+        cards.append(
+            f'<figure class="rcard" id="review-{i+1}">'
+            f'<figcaption class="rcard-head"><span class="avatar" aria-hidden="true">{initial}</span>'
+            f'<span><strong>{esc(r["name"])}</strong><small>Google review</small></span>{stars(r["stars"])}</figcaption>'
+            f'<blockquote class="rcard-text">{esc(r["text"])}</blockquote>'
+            f'<button class="rcard-more" type="button" aria-expanded="false" hidden>Read more</button>'
+            f'</figure>')
     summary = (f'<a class="review-summary" href="{esc(data["profile_url"])}" target="_blank" rel="noopener">'
                f'<strong>{data["rating"]}</strong><span class="stars" aria-hidden="true">★★★★★</span>'
-               f'<span>{data["count"]} Google reviews · Read them all →</span></a>')
-    return summary, f'<div class="review-wall">{cards}</div>'
+               f'<span>{data["count"]} Google reviews</span></a>')
+    wall = f"""<div class="rtrack-wrap">
+      <div class="rtrack" id="rtrack" tabindex="0" aria-label="Google reviews">{''.join(cards)}</div>
+      <div class="rnav"><button type="button" class="rnav-btn" data-dir="-1" aria-label="Previous reviews">←</button><button type="button" class="rnav-btn" data-dir="1" aria-label="Next reviews">→</button><a href="{esc(data["profile_url"])}" target="_blank" rel="noopener">Read all reviews on Google →</a></div>
+    </div>
+    <script>
+    (function(){{
+      var t=document.getElementById('rtrack');if(!t)return;
+      document.querySelectorAll('.rnav-btn').forEach(function(b){{b.addEventListener('click',function(){{var c=t.querySelector('.rcard');t.scrollBy({{left:(c?c.offsetWidth+20:320)*+b.dataset.dir,behavior:'smooth'}});}});}});
+      t.querySelectorAll('.rcard').forEach(function(card){{
+        var q=card.querySelector('.rcard-text'),btn=card.querySelector('.rcard-more');
+        if(q.scrollHeight>q.clientHeight+2){{btn.hidden=false;}}
+        btn.addEventListener('click',function(){{var open=card.classList.toggle('open');btn.textContent=open?'Show less':'Read more';btn.setAttribute('aria-expanded',open);}});
+      }});
+    }})();
+    </script>"""
+    return summary, wall
 
 
 def main():
