@@ -221,6 +221,15 @@ def elementor_to_html(rendered, path):
         elif kind in ("icon-box", "image-box", "call-to-action", "flip-box"):
             title = c.select_one(".elementor-icon-box-title, .elementor-image-box-title, .elementor-cta__title, .elementor-flip-box__layer__title")
             desc = c.select_one(".elementor-icon-box-description, .elementor-image-box-description, .elementor-cta__description, .elementor-flip-box__layer__description")
+            img = c.select_one(".elementor-image-box-img img, .elementor-icon-box-icon img, img")
+            if img:  # photo card (e.g. staff headshots): keep image, title, and text together
+                parts = [f'<img src="{local_image(best_src(img))}" alt="{escape(img.get("alt", "") or (title.get_text(" ", strip=True) if title else ""))}" loading="lazy">']
+                if title:
+                    parts.append(f"<h3>{escape(title.get_text(' ', strip=True))}</h3>")
+                if desc and desc.get_text(strip=True):
+                    parts.append(f"<p>{escape(desc.get_text(' ', strip=True))}</p>")
+                out.append('<div class="card-item">' + "".join(parts) + "</div>")
+                continue
             if title:
                 out.append(heading(3, escape(title.get_text(" ", strip=True))))
             if desc and desc.get_text(strip=True):
@@ -251,8 +260,19 @@ def elementor_to_html(rendered, path):
             text = c.get_text(" ", strip=True)[:160]
             out.append(f"<!-- TODO rebuild Elementor widget: {label} | {text} -->")
             report["unconverted"].append({"page": path, "widget": label, "text": text})
-    html = "\n".join(x for x in out if x)
-    return html
+    # wrap runs of consecutive photo cards in a grid
+    grouped, run = [], []
+    for x in out:
+        if x and x.startswith('<div class="card-item">'):
+            run.append(x)
+            continue
+        if run:
+            grouped.append('<div class="card-grid">\n' + "\n".join(run) + "\n</div>")
+            run = []
+        grouped.append(x)
+    if run:
+        grouped.append('<div class="card-grid">\n' + "\n".join(run) + "\n</div>")
+    return "\n".join(x for x in grouped if x)
 
 
 def main():
