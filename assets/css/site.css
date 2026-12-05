@@ -311,3 +311,20 @@ p{margin:0}
   .site-header{gap:12px}
   .mobile-nav{max-height:calc(100vh - 110px);overflow-y:auto;overscroll-behavior:contain}
 }
+
+/* Why Recovery 180: icons + dot-grid texture */
+.why-section{position:relative;overflow:hidden}
+.why-section::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#C9E3DA 1.4px,transparent 1.4px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 55%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse 70% 60% at 50% 55%,#000 30%,transparent 75%);pointer-events:none}
+.why-section .wrap{position:relative}
+.why{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;gap:16px;box-shadow:0 1px 2px rgba(7,28,33,.04);transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease;overflow:hidden}
+.why:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(7,28,33,.10);border-color:#CFE6DE}
+.why-ic{width:52px;height:52px;border-radius:14px;background:var(--mint-soft);color:var(--mint-text);display:flex;align-items:center;justify-content:center;flex:none}
+.why:nth-child(even) .why-ic{background:var(--ink);color:var(--mint)}
+.why h3{margin-bottom:6px}
+@media (max-width:640px){
+  .why-section .grid{gap:12px!important}
+  .why{flex-direction:row;align-items:flex-start;padding:18px;gap:14px;border-radius:16px}
+  .why-ic{width:44px;height:44px;border-radius:12px}
+  .why h3{font-size:16px;margin-bottom:2px}.why p{font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){.why{transition:none}.why:hover{transform:none}}
