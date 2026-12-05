@@ -173,3 +173,60 @@ p{margin:0}
 .prose .card-item{background:var(--surface);border-radius:18px;padding:14px 14px 18px;text-align:center}
 .prose .card-item img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:top;border-radius:12px;margin-bottom:12px}
 .prose .card-item h3{font-size:17px;margin:0 0 4px}.prose .card-item p{font-size:14px;line-height:1.45;margin:0;color:var(--muted)}
+
+/* ===== Interior pages (Bays Mountain-style layout) ===== */
+.topbar{position:sticky;top:0;z-index:40;background:#fff;box-shadow:0 1px 0 var(--line)}
+.topbar .site-header{border-bottom:0;padding:14px 0}
+.topbar .nav>a,.topbar .nav .dd>a{color:var(--ink)}
+.topbar .nav a[aria-current=page]{color:var(--mint-text);border-bottom-color:var(--mint)}
+.topbar .nav a:hover{color:var(--mint-text)}
+.topbar .call{color:var(--ink)}.topbar .call small{color:var(--muted)}
+.topbar .menu-toggle{color:var(--ink)}.topbar .menu-toggle summary{border-color:var(--ink)}
+.topbar .mobile-nav{top:72px}
+
+.ihero{position:relative;background:linear-gradient(rgba(241,246,244,.93),rgba(241,246,244,.97)),url(../img/baltimore-skyline.jpg) center 30%/cover;padding:36px 0 96px}
+.ihero-grid{display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;justify-content:space-between}
+.ihero-copy{flex:1 1 560px;max-width:720px;display:flex;flex-direction:column;gap:18px}
+.ihero .crumbs{padding:0;color:var(--muted)}.ihero .crumbs a{color:var(--mint-text)}
+.kicker{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--magenta)}
+.ihero h1{font-size:clamp(34px,4.2vw,56px);line-height:1.06;font-weight:800;letter-spacing:-.02em}
+.ihero .intro{font-size:18px;line-height:1.65;color:var(--muted-2)}
+.post-meta{font-size:14px;color:var(--muted)}
+.glance{flex:0 1 380px;background:#fff;border-radius:20px;padding:26px;box-shadow:0 18px 44px rgba(7,28,33,.12)}
+.glance h2{font-size:18px;font-weight:800;margin-bottom:14px}
+.glance dl{display:grid;grid-template-columns:110px 1fr;margin:0 0 20px}
+.glance dt,.glance dd{margin:0;padding:12px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
+.glance dt{color:var(--muted)}.glance dd{font-weight:600;color:var(--ink)}
+.glance .btn{width:100%;justify-content:center}
+.ihero-wave{position:absolute;left:0;right:0;bottom:-1px;color:#fff;line-height:0}
+.wave{width:100%;height:48px;display:block}
+
+.ibody{padding:40px 0 96px}
+.ibody-grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:56px;align-items:start}
+.side{position:sticky;top:96px;display:flex;flex-direction:column;gap:24px}
+.toc h2{font-size:15px;font-weight:700;margin-bottom:12px}
+.toc ol{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto}
+.toc a{font-size:14px;line-height:1.4;color:var(--muted-2)}.toc a:hover{color:var(--mint-text)}
+.side-cta{background:var(--ink);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.side-cta h2{color:#fff;font-size:20px;line-height:1.25}.side-cta p{color:var(--on-dark);font-size:14px}
+.side-cta .btn{align-self:flex-start;padding:12px 20px}
+.icontent .prose{max-width:780px}
+.icontent.wide .prose{max-width:none}
+.prose h2{scroll-margin-top:110px}
+.feature-img img{aspect-ratio:16/7;object-fit:cover}
+@media (max-width:960px){.ibody-grid{grid-template-columns:1fr}.side{position:static;order:2}.toc{display:none}}
+
+.ready{position:relative;background:var(--ink);color:#fff;padding:72px 0 88px;margin-top:48px}
+.ready-wave{position:absolute;left:0;right:0;top:-47px;color:var(--ink);line-height:0;transform:scaleY(-1)}
+.ready-inner{text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px}
+.ready h2{color:#fff;font-size:clamp(30px,3.2vw,42px);font-weight:800}
+.ready p{color:var(--on-dark);max-width:640px;font-size:17px;line-height:1.65}
+.ready .actions{justify-content:center}
+
+/* Staff and other photo-card grids: 3 across, portrait, like the live site */
+.prose .card-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:28px}
+.prose .card-item{background:var(--ink);padding:18px 18px 22px;border-radius:22px;box-shadow:0 10px 26px rgba(7,28,33,.18)}
+.prose .card-item img{aspect-ratio:4/5;object-position:center 20%;border-radius:14px}
+.prose .card-item h3{color:#fff;font-size:20px}.prose .card-item p{color:var(--on-dark);font-size:15px}
+.ihero.is-post h1{font-size:clamp(30px,3.4vw,46px);line-height:1.1}
+.ihero.is-post .ihero-copy{max-width:900px}

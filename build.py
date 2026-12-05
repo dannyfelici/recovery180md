@@ -15,6 +15,7 @@ migration box with the live URL, title tag, and meta description.
 import html
 import shutil
 import json
+import re
 import os
 from pathlib import Path
 
@@ -171,30 +172,117 @@ def post_rows(posts, n=None):
     return "\n".join(rows)
 
 
+EYEBROWS = [("/locations/", "Locations"), ("/sober-living-baltimore/", "Sober Living"), ("/addiction-treatment/", "Addiction Treatment"),
+            ("/treatment/", "Residential Treatment"), ("/about/", "About Recovery 180"), ("/blog/", "Recovery Blog"),
+            ("/blogs/", "Recovery Blog"), ("/contact/", "Admissions"), ("/verify-insurance/", "Admissions")]
+
+# Location facts shown in the "At a glance" card (from the live site).
+LOCATIONS = {
+    "/locations/baltimore/": "3220–3226 Southern Ave, Baltimore, MD 21214 (2 homes)",
+    "/locations/quantico/": "5438 Sandy Hill Rd, Quantico, MD 21856",
+    "/locations/taneytown/": "162–168 W Baltimore St, Taneytown, MD 21787",
+    "/locations/elkridge/": "Elkridge, MD (coming soon)",
+}
+
+
+def eyebrow(path):
+    return next((label for prefix, label in EYEBROWS if path.startswith(prefix)), "Recovery 180")
+
+
+def glance(path):
+    rows = [("Level of care", "Low-intensity residential treatment (ASAM 3.1)"),
+            ("Setting", "Structured sober living homes"),
+            ("Who we treat", "Adults with substance use and co-occurring mental health conditions"),
+            ("Insurance", "All forms of Maryland Medicaid accepted"),
+            ("Location", LOCATIONS.get(path, "Baltimore, Quantico, and Taneytown, MD"))]
+    dl = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in rows)
+    return f"""<aside class="glance" aria-label="At a glance"><h2>At a glance</h2><dl>{dl}</dl>
+      <a class="btn btn-ink" href="tel:4432898606">Talk with admissions</a></aside>"""
+
+
+def anchor(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:60]
+
+
+def add_ids(html_body):
+    """Give every h2 an id and return (html, [(id, text)]) for the jumplink menu."""
+    toc, used = [], set()
+    def repl(m):
+        text = re.sub(r"<[^>]+>", "", m.group(2)).strip()
+        aid = anchor(html.unescape(text)) or "section"
+        while aid in used:
+            aid += "-2"
+        used.add(aid)
+        toc.append((aid, html.unescape(text)))
+        return f'<h2{m.group(1)} id="{aid}">{m.group(2)}</h2>'
+    return re.sub(r"<h2([^>]*)>(.*?)</h2>", repl, html_body, flags=re.S), toc
+
+
+WAVE = '<svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24c120 18 240 22 360 10S600 0 720 10s240 30 360 26 240-24 360-18v30H0z" fill="currentColor"/></svg>'
+
+
 def inner(page, pages_by_path, posts):
     path = page["p"]
+    is_post = path.startswith("/blog/")
     body_file = ROOT / "content" / "body" / f"{slug(path)}.html"
-    if body_file.exists():
-        fig = f'<figure class="feature-img"><img src="{u(page["img"])}" alt="{esc(page.get("img_alt"))}"></figure>' if page.get("img", "").startswith("/") else ""
-        body_html = body_file.read_text().replace('src="/assets/', f'src="{BASE}/assets/').replace('href="/', f'href="{BASE}/')
-        main = f'{fig}<div class="prose">{body_html}</div>'
-    else:
-        main = migrate_box(page)
+    intro, toc = "", []
+    fig = f'<figure class="feature-img"><img src="{u(page["img"])}" alt="{esc(page.get("img_alt"))}"></figure>' if page.get("img", "").startswith("/") else ""
     if path == "/blogs/":
-        main = f'<div class="stack">{post_rows(posts)}</div>'
-    if path == "/sitemap/":
+        content = f'<div class="stack">{post_rows(posts)}</div>'
+    elif path == "/sitemap/":
         links = "".join(f'<li><a href="{u(p["p"])}">{esc(p.get("h1") or p.get("t"))}</a></li>' for p in pages_by_path.values())
-        main = f'<ul class="prose">{links}</ul>'
+        content = f'<ul class="prose">{links}</ul>'
+    elif body_file.exists():
+        body_html = body_file.read_text().replace('src="/assets/', f'src="{BASE}/assets/').replace('href="/', f'href="{BASE}/')
+        m = re.match(r"\s*<p>(.*?)</p>", body_html, flags=re.S)
+        if m and not is_post:  # lift the opening paragraph into the hero, like Bays Mountain
+            intro, body_html = m.group(1), body_html[m.end():]
+        body_html, toc = add_ids(body_html)
+        content = f'{fig}<div class="prose">{body_html}</div>'
+    else:
+        content = migrate_box(page)
+    if not intro and not is_post and page.get("m"):
+        intro = esc(page["m"])
     h1 = page.get("h1") or (page.get("t") or "").split(" - ")[0].split(" | ")[0]
-    return f"""<div class="page-hero">
-  <div class="wrap">
-  {header(path)}
-  <p class="crumbs">{crumbs(path, pages_by_path)}</p>
-  <h1>{esc(h1)}</h1>
+    meta = ""
+    if is_post and page.get("dt"):
+        from datetime import date
+        d = date.fromisoformat(page["dt"])
+        meta = f'<p class="post-meta">Published {d.strftime("%B")} {d.day}, {d.year}</p>'
+    show_glance = not is_post and path not in ("/blogs/", "/sitemap/", "/privacy-policy/", "/about/staff/")
+    buttons = f'''<div class="actions"><a class="btn btn-ink" href="tel:4432898606">Call (443) 289-8606</a><a class="btn btn-outline" href="{u('/verify-insurance/')}">Check your insurance</a></div>'''
+    hero = f"""<section class="ihero{' ihero-split' if show_glance else ''}{' is-post' if is_post else ''}">
+  <div class="wrap ihero-grid">
+    <div class="ihero-copy">
+      <p class="crumbs">{crumbs(path, pages_by_path)}</p>
+      <p class="kicker">{esc(eyebrow(path))}</p>
+      <h1>{esc(h1)}</h1>
+      {meta}
+      {f'<p class="intro">{intro}</p>' if intro else ''}
+      {buttons}
+    </div>
+    {glance(path) if show_glance else ''}
   </div>
-</div>
-<main class="section"><div class="wrap">{main}</div></main>
-<section style="padding-bottom:96px"><div class="wrap"><div class="cta"><div><h2>Expert help for real change begins here</h2><p>Talk to admissions today. Same-day starts are often possible.</p></div><a class="btn btn-ink" href="tel:4432898606">Call (443) 289-8606</a></div></div></section>"""
+  <div class="ihero-wave">{WAVE}</div>
+</section>"""
+    if len(toc) >= 2:
+        links = "".join(f'<li><a href="#{a}">{esc(t)}</a></li>' for a, t in toc)
+        side = f"""<aside class="side">
+      <nav class="toc" aria-label="On this page"><h2>On this page</h2><ol>{links}</ol></nav>
+      <div class="side-cta"><h2>Questions about treatment?</h2><p>Talk with admissions. It's free and confidential.</p><a class="btn btn-mint" href="tel:4432898606">(443) 289-8606</a></div>
+    </aside>"""
+        main_html = f'<main class="ibody"><div class="wrap ibody-grid">{side}<div class="icontent">{content}</div></div></main>'
+    else:
+        main_html = f'<main class="ibody"><div class="wrap"><div class="icontent wide">{content}</div></div></main>'
+    cta = f"""<section class="ready"><div class="ready-wave">{WAVE}</div><div class="wrap ready-inner">
+  <h2>Ready to talk? We're here.</h2>
+  <p>Whether you're looking for help for yourself or someone you love, reaching out is the first step. Ask about residential treatment, sober living, or how Maryland Medicaid covers your care.</p>
+  <div class="actions"><a class="btn btn-mint" href="tel:4432898606">Call (443) 289-8606</a><a class="btn btn-ghost" href="{u('/contact/')}">Contact us online</a></div>
+</div></section>"""
+    return f"""<div class="topbar"><div class="wrap">{header(path)}</div></div>
+{hero}
+{main_html}
+{cta}"""
 
 
 def main():
