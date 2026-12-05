@@ -2,7 +2,7 @@
 
 Staging rebuild of [recovery180md.com](https://recovery180md.com). Static HTML/CSS, no framework, no tracking.
 
-Hosted on Cloudflare Pages. Every page carries `noindex, nofollow` (in the HTML and as an `X-Robots-Tag` header from `_headers`), `robots.txt` blocks all crawlers, and each page's canonical points to the live URL, so staging can't compete with the live site in search.
+Hosted on Cloudflare Workers (static assets). Every page carries `noindex, nofollow` (in the HTML and as an `X-Robots-Tag` header from `_headers`), `robots.txt` blocks all crawlers, and each page's canonical points to the live URL, so staging can't compete with the live site in search.
 
 ## Structure
 
@@ -13,7 +13,8 @@ Hosted on Cloudflare Pages. Every page carries `noindex, nofollow` (in the HTML 
 | `content/body/<slug>.html` | Migrated body content for one page (empty until you add it) |
 | `assets/css/site.css` | All styles |
 | `build.py` | Generates `dist/<path>/index.html` for every URL in `pages.json` |
-| `_headers` | Cloudflare Pages response headers (staging `noindex`) |
+| `wrangler.jsonc` | Cloudflare Workers config |
+| `_headers` | Cloudflare response headers (staging `noindex`) |
 
 URLs match the live site 1:1, so no redirects are needed at launch.
 
@@ -27,10 +28,10 @@ To change a title tag, meta description, or H1, edit `content/pages.json` and re
 
 ## Build and deploy
 
-Cloudflare Pages builds the site on every push to `main`:
+Cloudflare Workers (static assets) builds and deploys the site on every push to `main`:
 
 - Build command: `python3 build.py`
-- Build output directory: `dist`
+- Deploy command: `npx wrangler deploy` (reads `wrangler.jsonc`, which serves `dist/`)
 
 To preview locally: `python3 build.py && cd dist && python3 -m http.server`.
 
