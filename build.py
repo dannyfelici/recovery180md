@@ -181,7 +181,7 @@ def inner(page, pages_by_path, posts):
     else:
         main = migrate_box(page)
     if path == "/blogs/":
-        main = migrate_box(page) + f'<div class="stack" style="margin-top:32px">{post_rows(posts)}</div>'
+        main = f'<div class="stack">{post_rows(posts)}</div>'
     if path == "/sitemap/":
         links = "".join(f'<li><a href="{u(p["p"])}">{esc(p.get("h1") or p.get("t"))}</a></li>' for p in pages_by_path.values())
         main = f'<ul class="prose">{links}</ul>'
