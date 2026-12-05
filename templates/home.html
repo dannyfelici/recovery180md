@@ -13,20 +13,42 @@
       </div>
     </div>
 
-    <form class="intake" action="#" method="post" aria-labelledby="intake-title">
+    <form class="intake" action="#" method="post" aria-labelledby="intake-title" novalidate>
       <div>
         <h2 id="intake-title">Talk to Our Admissions Team</h2>
         <p class="note">Reaching out is the hardest step. Everything you share stays confidential.</p>
       </div>
-      <div class="two">
-        <label>Your name<input type="text" name="name" autocomplete="name" placeholder="First and last"></label>
-        <label>Phone<input type="tel" name="phone" autocomplete="tel" placeholder="(000) 000-0000"></label>
+      <div class="steps-meta" aria-live="polite"><span id="step-label">Step 1 of 3</span><div class="step-bar" aria-hidden="true"><span id="step-fill"></span></div></div>
+
+      <fieldset class="step" data-step="1">
+        <legend class="sr-only">About your situation</legend>
+        <div class="field"><span class="field-label" id="for-label">Who are you looking for help for?</span>
+          <div class="choice" role="radiogroup" aria-labelledby="for-label">
+            <label><input type="radio" name="for" value="Myself" checked><span>Myself</span></label>
+            <label><input type="radio" name="for" value="A loved one"><span>A loved one</span></label>
+          </div>
+        </div>
+        <label>Insurance<select name="insurance"><option>Maryland Medicaid</option><option>Private insurance</option><option>Not sure</option></select></label>
+      </fieldset>
+
+      <fieldset class="step" data-step="2">
+        <legend class="sr-only">How we can reach you</legend>
+        <label>Your name<input type="text" name="name" autocomplete="name" placeholder="First and last" required></label>
+        <label>Phone<input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="(000) 000-0000" required></label>
+      </fieldset>
+
+      <fieldset class="step" data-step="3">
+        <legend class="sr-only">Anything else</legend>
+        <label>Email (optional)<input type="email" name="email" autocomplete="email" placeholder="you@email.com"></label>
+        <label>Anything you'd like us to know? (optional)<textarea name="message" rows="3" placeholder="Share as much or as little as you want"></textarea></label>
+      </fieldset>
+
+      <p class="step-error" id="step-error" role="alert" hidden>Please add your name and phone number so we can reach you.</p>
+      <div class="step-actions">
+        <button class="btn btn-outline step-back" type="button" hidden>Back</button>
+        <button class="btn btn-ink step-next" type="button">Continue</button>
+        <button class="btn btn-ink step-submit" type="submit" hidden>Get Help Now</button>
       </div>
-      <label>Email<input type="email" name="email" autocomplete="email" placeholder="you@email.com"></label>
-      <label>Who are you looking for help for?<select name="for"><option>Myself</option><option>A loved one</option></select></label>
-      <label>Insurance<select name="insurance"><option>Maryland Medicaid</option><option>Private insurance</option><option>Not sure</option></select></label>
-      <label>Anything you'd like us to know? (optional)<textarea name="message" rows="3" placeholder="Share as much or as little as you want"></textarea></label>
-      <button class="btn btn-ink" type="submit">Get Help Now</button>
     </form>
   </div>
 </section>
@@ -148,5 +170,28 @@
   var bar=document.getElementById('floatbar'),hero=document.querySelector('.hero .site-header');if(!bar||!hero)return;
   function check(){var show=hero.getBoundingClientRect().bottom<0;bar.classList.toggle('show',show);bar.setAttribute('aria-hidden',show?'false':'true');bar.inert=!show;}
   window.addEventListener('scroll',function(){window.requestAnimationFrame(check);},{passive:true});check();
+})();
+</script>
+
+<script>
+(function(){
+  var f=document.querySelector('.intake');if(!f)return;
+  f.classList.add('js-steps');
+  var steps=f.querySelectorAll('.step'),n=steps.length,cur=0;
+  var back=f.querySelector('.step-back'),next=f.querySelector('.step-next'),sub=f.querySelector('.step-submit');
+  var label=document.getElementById('step-label'),fill=document.getElementById('step-fill'),err=document.getElementById('step-error');
+  function show(i){
+    cur=i;steps.forEach(function(s,k){s.hidden=k!==i;});
+    back.hidden=i===0;next.hidden=i===n-1;sub.hidden=i!==n-1;
+    label.textContent='Step '+(i+1)+' of '+n;fill.style.width=((i+1)/n*100)+'%';err.hidden=true;
+  }
+  function valid(i){
+    var ok=true;steps[i].querySelectorAll('[required]').forEach(function(el){var good=el.value.trim()!=='';el.setAttribute('aria-invalid',good?'false':'true');if(!good)ok=false;});
+    err.hidden=ok;return ok;
+  }
+  next.addEventListener('click',function(){if(valid(cur)){show(cur+1);var el=steps[cur].querySelector('input,select,textarea');if(el)el.focus();}});
+  back.addEventListener('click',function(){show(cur-1);});
+  f.addEventListener('submit',function(e){if(!valid(1)){e.preventDefault();show(1);}});
+  show(0);
 })();
 </script>
