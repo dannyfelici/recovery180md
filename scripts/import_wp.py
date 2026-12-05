@@ -19,7 +19,8 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from urllib.parse import urlparse
+from html import escape
+from urllib.parse import quote, urlparse, urlunparse
 
 from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 
@@ -87,7 +88,9 @@ def local_image(src):
     dest = IMG_DIR / name
     if not dest.exists():
         try:
-            data, _ = fetch(src, binary=True)
+            u = urlparse(src)
+            data, _ = fetch(urlunparse(u._replace(path=quote(u.path))), binary=True)
+            data = shrink(data, name)
             IMG_DIR.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(data)
             report["images"] += 1
@@ -96,6 +99,31 @@ def local_image(src):
             report["errors"].append(f"image {src}: {e}")
             return src
     return f"/assets/img/wp/{name}"
+
+
+def shrink(data, name, max_w=1600):
+    """Resize large images to max_w wide and recompress; keeps the filename."""
+    try:
+        from io import BytesIO
+        from PIL import Image
+        im = Image.open(BytesIO(data))
+        if im.width <= max_w and len(data) < 300_000:
+            return data
+        if im.width > max_w:
+            im = im.resize((max_w, round(im.height * max_w / im.width)), Image.LANCZOS)
+        out = BytesIO()
+        ext = name.lower().rsplit(".", 1)[-1]
+        if ext in ("jpg", "jpeg"):
+            im.convert("RGB").save(out, "JPEG", quality=82, optimize=True, progressive=True)
+        elif ext == "png":
+            im.save(out, "PNG", optimize=True)
+        elif ext == "webp":
+            im.save(out, "WEBP", quality=82)
+        else:
+            return data
+        return out.getvalue() if out.tell() < len(data) else data
+    except Exception:
+        return data
 
 
 def best_src(img):
@@ -138,6 +166,13 @@ def clean(fragment):
             for host in ("https://recovery180md.com", "http://recovery180md.com", "https://www.recovery180md.com"):
                 if href.startswith(host):
                     href = href[len(host):] or "/"
+            if href.startswith("/") and not href.startswith("//"):
+                path, _, frag = href.partition("#")
+                if not path.endswith("/") and "." not in path.rsplit("/", 1)[-1]:
+                    path += "/"
+                href = path + (f"#{frag}" if frag else "")
+                tag.attrs.pop("target", None)
+                tag.attrs.pop("rel", None)
             tag["href"] = href
     for img in soup.find_all("img"):
         img["loading"] = "lazy"
@@ -170,26 +205,26 @@ def elementor_to_html(rendered, path):
             text = h.get_text(" ", strip=True)
             if not text or (h.name == "h1"):
                 continue  # the page H1 comes from pages.json
-            out.append(heading(h.name[1] if h.name and h.name[0] == "h" else 2, text))
+            out.append(heading(h.name[1] if h.name and h.name[0] == "h" else 2, escape(text)))
         elif kind in ("text-editor", "theme-post-content"):
             out.append(clean(c.decode_contents()))
         elif kind == "image":
             img = c.find("img")
             if img:
                 cap = c.find("figcaption")
-                tag = f'<img src="{local_image(best_src(img))}" alt="{img.get("alt", "")}" loading="lazy">'
-                out.append(f"<figure>{tag}<figcaption>{cap.get_text(strip=True)}</figcaption></figure>" if cap else f"<figure>{tag}</figure>")
+                tag = f'<img src="{local_image(best_src(img))}" alt="{escape(img.get("alt", ""))}" loading="lazy">'
+                out.append(f"<figure>{tag}<figcaption>{escape(cap.get_text(strip=True))}</figcaption></figure>" if cap else f"<figure>{tag}</figure>")
         elif kind == "icon-list":
             items = [li.get_text(" ", strip=True) for li in c.select("li") if li.get_text(strip=True)]
             if items:
-                out.append("<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>")
+                out.append("<ul>" + "".join(f"<li>{escape(i)}</li>" for i in items) + "</ul>")
         elif kind in ("icon-box", "image-box", "call-to-action", "flip-box"):
             title = c.select_one(".elementor-icon-box-title, .elementor-image-box-title, .elementor-cta__title, .elementor-flip-box__layer__title")
             desc = c.select_one(".elementor-icon-box-description, .elementor-image-box-description, .elementor-cta__description, .elementor-flip-box__layer__description")
             if title:
-                out.append(heading(3, title.get_text(" ", strip=True)))
+                out.append(heading(3, escape(title.get_text(" ", strip=True))))
             if desc and desc.get_text(strip=True):
-                out.append(f"<p>{desc.get_text(' ', strip=True)}</p>")
+                out.append(f"<p>{escape(desc.get_text(' ', strip=True))}</p>")
         elif kind in ("accordion", "toggle", "nested-accordion", "n-accordion"):
             titles = c.select(".elementor-tab-title, .e-n-accordion-item-title-text, summary")
             bodies = c.select(".elementor-tab-content, .e-n-accordion-item > div[role=region], .e-con")
@@ -207,6 +242,8 @@ def elementor_to_html(rendered, path):
             n = c.select_one(".elementor-testimonial-name")
             if q:
                 out.append(f"<blockquote><p>{q.get_text(' ', strip=True)}</p>" + (f"<p>— {n.get_text(' ', strip=True)}</p>" if n else "") + "</blockquote>")
+        elif kind == "shortcode" and c.get_text(" ", strip=True).startswith("Take The Next Step"):
+            continue  # site-wide CTA block; the staging template has its own
         elif kind in ("button", "spacer", "divider", "google_maps", "html", "menu-anchor", "icon", "social-icons", "nav-menu", "theme-site-logo", "breadcrumbs"):
             continue  # layout or CTA chrome; the staging template supplies its own
         else:
