@@ -103,6 +103,18 @@ def footer():
 </footer>"""
 
 
+def share_image(page):
+    """Logo share preview on the homepage only."""
+    if page["p"] != "/":
+        return ""
+    return f"""<meta property="og:image" content="{SITE_URL}/assets/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Recovery 180">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{SITE_URL}/assets/img/share.png">"""
+
+
 def doc(page, body):
     title = page.get("t") or "Recovery 180"
     return f"""<!doctype html>
@@ -119,12 +131,7 @@ def doc(page, body):
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(page.get('m'))}">
 <meta property="og:url" content="{LIVE}{page['p']}">
-<meta property="og:image" content="{SITE_URL}/assets/img/share.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Recovery 180">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="{SITE_URL}/assets/img/share.png">
+{share_image(page)}
 <link rel="icon" href="{u('/assets/img/logo.png')}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
