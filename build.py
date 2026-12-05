@@ -31,14 +31,16 @@ ICONS = {
 }
 ICONS["ICON_PHONE_MINT"] = ICONS["ICON_PHONE"].replace("#0E2A30", "#11785E").replace('width="20" height="20"', 'width="22" height="22"')
 
+# Mirrors the live site's header menu (recovery180md.com, Dec 2026).
 NAV = [
     ("Home", "/", []),
-    ("About Us", "/about/", [("About Recovery 180", "/about/"), ("Our Team", "/about/staff/"), ("Medicaid Rehab Maryland", "/about/medicaid-rehab-maryland/")]),
-    ("Treatment", "/treatment/", [("Residential Treatment (ASAM 3.1)", "/treatment/"), ("Addiction Treatment", "/addiction-treatment/"), ("Alcohol Addiction Treatment", "/addiction-treatment/alcohol/"), ("Alcohol Rehab in Maryland", "/addiction-treatment/alcohol-rehab-maryland/"), ("Opioid Addiction Treatment", "/addiction-treatment/opioid/")]),
-    ("Locations", "/locations/", [("All Locations", "/locations/"), ("Baltimore, MD", "/locations/baltimore/"), ("Sober Living in Baltimore", "/sober-living-baltimore/"), ("Quantico, MD", "/locations/quantico/"), ("Taneytown, MD", "/locations/taneytown/"), ("Elkridge, MD (coming soon)", "/locations/elkridge/")]),
-    ("Blog", "/blogs/", []),
-    ("Contact", "/contact/", []),
+    ("About Us", "/about/", [("Medicaid Rehab Maryland", "/about/medicaid-rehab-maryland/"), ("Our Team", "/about/staff/")]),
+    ("Residential Treatment", "/treatment/", [("Alcohol Addiction Treatment", "/addiction-treatment/alcohol/"), ("Opioid Addiction Treatment", "/addiction-treatment/opioid/")]),
+    ("Locations", "/locations/", [("Baltimore Maryland", "/locations/baltimore/"), ("Elkridge Maryland", "/locations/elkridge/"), ("Quantico, Maryland", "/locations/quantico/"), ("Taneytown, Maryland", "/locations/taneytown/")]),
+    ("Blogs", "/blogs/", []),
+    ("Contact Us", "/contact/", [("Verify insurance", "/verify-insurance/")]),
 ]
+SECTION_PREFIXES = {"/addiction-treatment/": "/treatment/", "/blog/": "/blogs/", "/sober-living-baltimore/": "/locations/"}
 
 
 def u(path):
@@ -54,6 +56,9 @@ def slug(path):
 
 
 def section_of(path):
+    for prefix, sec in SECTION_PREFIXES.items():
+        if path.startswith(prefix):
+            return sec
     for label, href, kids in NAV:
         if href != "/" and (path.startswith(href) or any(path == k[1] for k in kids)):
             return href
@@ -87,11 +92,11 @@ def footer():
     return f"""<footer class="site-footer">
   <div class="wrap cols">
     <div class="col"><img src="{u('/assets/img/logo.png')}" alt="Recovery 180" width="150" height="36" style="align-self:flex-start;height:36px;width:auto"><p>ASAM 3.1 low-intensity residential treatment and structured sober living in Maryland.</p></div>
-    <nav aria-label="Explore"><h3>Explore</h3><a href="{u('/about/')}">About Us</a><a href="{u('/about/staff/')}">Our Team</a><a href="{u('/treatment/')}">Residential Treatment</a><a href="{u('/about/medicaid-rehab-maryland/')}">Medicaid Rehab Maryland</a><a href="{u('/blogs/')}">Blog</a></nav>
-    <nav aria-label="Locations"><h3>Locations</h3><a href="{u('/locations/baltimore/')}">Baltimore, MD</a><a href="{u('/locations/quantico/')}">Quantico, MD</a><a href="{u('/locations/taneytown/')}">Taneytown, MD</a><a href="{u('/locations/elkridge/')}">Elkridge, MD (coming soon)</a></nav>
+    <nav aria-label="Quick links"><h3>Quick Links</h3><a href="{u('/')}">Home</a><a href="{u('/about/')}">About Us</a><a href="{u('/treatment/')}">Treatment</a><a href="{u('/locations/')}">Locations</a><a href="{u('/blogs/')}">Blogs</a><a href="{u('/contact/')}">Contact Us</a><a href="{u('/privacy-policy/')}">Privacy Policy</a></nav>
+    <nav aria-label="Locations"><h3>Locations</h3><a href="{u('/locations/baltimore/')}">Baltimore Maryland</a><a href="{u('/locations/elkridge/')}">Elkridge Maryland</a><a href="{u('/locations/quantico/')}">Quantico, Maryland</a><a href="{u('/locations/taneytown/')}">Taneytown, Maryland</a><a href="{u('/treatment/')}">Treatment Program</a><a href="{u('/verify-insurance/')}">Verify insurance</a></nav>
     <div class="col"><h3>Admissions 24/7</h3><a class="phone" href="tel:4432898606">(443) 289-8606</a><a href="mailto:admissions@recovery180md.com">admissions@recovery180md.com</a><a href="{u('/verify-insurance/')}">Verify insurance</a></div>
   </div>
-  <div class="wrap legal"><span>© 2026 Recovery 180. All rights reserved. · <a href="{u('/privacy-policy/')}">Privacy Policy</a> · <a href="{u('/sitemap/')}">Sitemap</a></span><span>If you are in crisis, call or text 988.</span></div>
+  <div class="wrap legal"><span>© 2026 Recovery 180. All rights reserved. · <a href="{u('/sitemap/')}">Sitemap</a></span><span>If you are in crisis, call or text 988.</span></div>
 </footer>"""
 
 
@@ -161,7 +166,8 @@ def post_rows(posts, n=None):
     rows = []
     for p in posts[:n] if n else posts:
         date = f'<span class="cat">{esc(p.get("dt"))}</span>' if p.get("dt") else '<span class="cat">Article</span>'
-        rows.append(f'<a class="post-row" href="{u(p["p"])}"><span class="thumb"></span><span>{date}<span class="ttl">{esc(p.get("h1") or p.get("t"))}</span></span></a>')
+        thumb = f'<img class="thumb" src="{u(p["img"])}" alt="" loading="lazy">' if p.get("img") and p["img"].startswith("/") else '<span class="thumb"></span>'
+        rows.append(f'<a class="post-row" href="{u(p["p"])}">{thumb}<span>{date}<span class="ttl">{esc(p.get("h1") or p.get("t"))}</span></span></a>')
     return "\n".join(rows)
 
 
@@ -169,7 +175,9 @@ def inner(page, pages_by_path, posts):
     path = page["p"]
     body_file = ROOT / "content" / "body" / f"{slug(path)}.html"
     if body_file.exists():
-        main = f'<div class="prose">{fill(body_file.read_text(), path)}</div>'
+        fig = f'<figure class="feature-img"><img src="{u(page["img"])}" alt="{esc(page.get("img_alt"))}"></figure>' if page.get("img", "").startswith("/") else ""
+        body_html = body_file.read_text().replace('src="/assets/', f'src="{BASE}/assets/').replace('href="/', f'href="{BASE}/')
+        main = f'{fig}<div class="prose">{body_html}</div>'
     else:
         main = migrate_box(page)
     if path == "/blogs/":

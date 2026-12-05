@@ -18,7 +18,11 @@ Hosted on Cloudflare Workers (static assets). Every page carries `noindex, nofol
 
 URLs match the live site 1:1, so no redirects are needed at launch.
 
-## Migrate a page
+## Import content from the live site
+
+`scripts/import_wp.py` pulls every page and post from the WordPress REST API on recovery180md.com and writes clean HTML to `content/body/`, downloads images to `assets/img/wp/`, and writes `content/import-report.json` listing anything it couldn't convert. It runs in GitHub Actions (**Actions › Import content from live WordPress › Run workflow**) and commits the result. Re-running it overwrites `content/body/`, so make manual edits only after the final import.
+
+## Migrate a page by hand
 
 1. Copy the page's body content into `content/body/<slug>.html`. The slug is the URL path with `/` replaced by `-`. For example, `/locations/baltimore/` becomes `locations-baltimore.html`. The page's own staging URL shows its slug.
 2. Write the body as plain HTML: `<h2>`, `<p>`, `<ul>`. The page title (H1) comes from `pages.json`, so don't repeat it.
