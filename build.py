@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Build the Recovery 180 staging site.
+
+Reads content/pages.json (one entry per URL on recovery180md.com) and
+templates/, and writes a static page to <path>/index.html for each URL,
+so staging keeps the live site's URL structure.
+
+    python3 build.py                 # base path for GitHub Pages (/recovery180md)
+    BASE="" python3 build.py         # base path for a custom staging domain
+
+To migrate a page, add its body HTML to content/body/<slug>.html
+(slug = the URL path with slashes turned into dashes, e.g.
+locations-baltimore.html) and rebuild. Pages without a body file show a
+migration box with the live URL, title tag, and meta description.
+"""
+import html
+import json
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+BASE = os.environ.get("BASE", "/recovery180md").rstrip("/")
+LIVE = "https://recovery180md.com"
+
+ICONS = {
+    "ICON_ARROW": '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    "ICON_PHONE": '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E2A30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+    "ICON_HOME": '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#43C9A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+    "ICON_PEOPLE": '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#43C9A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg>',
+}
+ICONS["ICON_PHONE_MINT"] = ICONS["ICON_PHONE"].replace("#0E2A30", "#11785E").replace('width="20" height="20"', 'width="22" height="22"')
+
+NAV = [
+    ("Home", "/", []),
+    ("About Us", "/about/", [("About Recovery 180", "/about/"), ("Our Team", "/about/staff/"), ("Medicaid Rehab Maryland", "/about/medicaid-rehab-maryland/")]),
+    ("Treatment", "/treatment/", [("Residential Treatment (ASAM 3.1)", "/treatment/"), ("Addiction Treatment", "/addiction-treatment/"), ("Alcohol Addiction Treatment", "/addiction-treatment/alcohol/"), ("Alcohol Rehab in Maryland", "/addiction-treatment/alcohol-rehab-maryland/"), ("Opioid Addiction Treatment", "/addiction-treatment/opioid/")]),
+    ("Locations", "/locations/", [("All Locations", "/locations/"), ("Baltimore, MD", "/locations/baltimore/"), ("Sober Living in Baltimore", "/sober-living-baltimore/"), ("Quantico, MD", "/locations/quantico/"), ("Taneytown, MD", "/locations/taneytown/"), ("Elkridge, MD (coming soon)", "/locations/elkridge/")]),
+    ("Blog", "/blogs/", []),
+    ("Contact", "/contact/", []),
+]
+
+
+def u(path):
+    return BASE + path
+
+
+def esc(s):
+    return html.escape(s or "", quote=True)
+
+
+def slug(path):
+    return path.strip("/").replace("/", "-") or "home"
+
+
+def section_of(path):
+    for label, href, kids in NAV:
+        if href != "/" and (path.startswith(href) or any(path == k[1] for k in kids)):
+            return href
+    return "/" if path == "/" else None
+
+
+def header(path):
+    cur = section_of(path)
+    items = []
+    for label, href, kids in NAV:
+        current = ' aria-current="page"' if href == cur else ""
+        if kids:
+            menu = "".join(f'<a href="{u(h)}">{esc(l)}</a>' for l, h in kids)
+            items.append(f'<div class="dd"><a href="{u(href)}"{current}>{esc(label)} ▾</a><div class="dd-menu">{menu}</div></div>')
+        else:
+            items.append(f'<a href="{u(href)}"{current}>{esc(label)}</a>')
+    mobile = []
+    for label, href, kids in NAV:
+        mobile.append(f'<a href="{u(href)}">{esc(label)}</a>')
+        mobile += [f'<a class="sub" href="{u(h)}">{esc(l)}</a>' for l, h in kids if h != href]
+    mobile.append('<a href="tel:4432898606">Call (443) 289-8606</a>')
+    return f"""<header class="site-header">
+    <a class="logo" href="{u('/')}" aria-label="Recovery 180 home"><img src="{u('/assets/img/logo.png')}" alt="Recovery 180" width="167" height="40"></a>
+    <nav class="nav" aria-label="Main">{''.join(items)}</nav>
+    <a class="call" href="tel:4432898606"><span class="call-icon">{ICONS['ICON_PHONE']}</span><span><small>Admissions 24/7/365</small><strong>(443) 289-8606</strong></span></a>
+    <details class="menu-toggle"><summary>Menu</summary><nav class="mobile-nav" aria-label="Mobile">{''.join(mobile)}</nav></details>
+  </header>"""
+
+
+def footer():
+    return f"""<footer class="site-footer">
+  <div class="wrap cols">
+    <div class="col"><img src="{u('/assets/img/logo.png')}" alt="Recovery 180" width="150" height="36" style="align-self:flex-start;height:36px;width:auto"><p>ASAM 3.1 low-intensity residential treatment and structured sober living in Maryland.</p></div>
+    <nav aria-label="Explore"><h3>Explore</h3><a href="{u('/about/')}">About Us</a><a href="{u('/about/staff/')}">Our Team</a><a href="{u('/treatment/')}">Residential Treatment</a><a href="{u('/about/medicaid-rehab-maryland/')}">Medicaid Rehab Maryland</a><a href="{u('/blogs/')}">Blog</a></nav>
+    <nav aria-label="Locations"><h3>Locations</h3><a href="{u('/locations/baltimore/')}">Baltimore, MD</a><a href="{u('/locations/quantico/')}">Quantico, MD</a><a href="{u('/locations/taneytown/')}">Taneytown, MD</a><a href="{u('/locations/elkridge/')}">Elkridge, MD (coming soon)</a></nav>
+    <div class="col"><h3>Admissions 24/7</h3><a class="phone" href="tel:4432898606">(443) 289-8606</a><a href="mailto:admissions@recovery180md.com">admissions@recovery180md.com</a><a href="{u('/verify-insurance/')}">Verify insurance</a></div>
+  </div>
+  <div class="wrap legal"><span>© 2026 Recovery 180. All rights reserved. · <a href="{u('/privacy-policy/')}">Privacy Policy</a> · <a href="{u('/sitemap/')}">Sitemap</a></span><span>If you are in crisis, call or text 988.</span></div>
+</footer>"""
+
+
+def doc(page, body):
+    title = page.get("t") or "Recovery 180"
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(page.get('m'))}">
+<link rel="canonical" href="{LIVE}{page['p']}">
+<link rel="icon" href="{u('/assets/img/logo.png')}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{u('/assets/css/site.css')}">
+</head>
+<body>
+<div class="staging-bar">Staging site — not live. Content is being migrated from recovery180md.com.</div>
+{body}
+{footer()}
+</body>
+</html>
+"""
+
+
+def fill(tpl, path, extra=None):
+    out = tpl.replace("{{HEADER}}", header(path)).replace("{{BASE}}", BASE)
+    for k, v in {**ICONS, **(extra or {})}.items():
+        out = out.replace("{{" + k + "}}", v)
+    return out
+
+
+def crumbs(path, pages_by_path):
+    parts = [p for p in path.strip("/").split("/") if p]
+    trail = [f'<a href="{u("/")}">Home</a>']
+    acc = "/"
+    for i, part in enumerate(parts):
+        acc += part + "/"
+        name = pages_by_path.get(acc, {}).get("h1") or part.replace("-", " ").title()
+        if acc == "/blog/" :
+            trail.append(f'<a href="{u("/blogs/")}">Blog</a>')
+        elif i == len(parts) - 1:
+            trail.append(f"<span>{esc(name)}</span>")
+        elif acc in pages_by_path:
+            trail.append(f'<a href="{u(acc)}">{esc(name)}</a>')
+    return " / ".join(trail)
+
+
+def migrate_box(page):
+    return f"""<div class="migrate">
+      <h2>Content to migrate</h2>
+      <dl>
+        <dt>Live URL</dt><dd><a href="{LIVE}{page['p']}" target="_blank" rel="noopener">{LIVE}{page['p']}</a></dd>
+        <dt>Title tag</dt><dd>{esc(page.get('t'))}</dd>
+        <dt>Meta description</dt><dd>{esc(page.get('m')) or '<em>None set</em>'}</dd>
+        <dt>H1</dt><dd>{esc(page.get('h1')) or '<em>None set</em>'}</dd>
+        <dt>Body file</dt><dd><code>content/body/{slug(page['p'])}.html</code></dd>
+      </dl>
+    </div>"""
+
+
+def post_rows(posts, n=None):
+    rows = []
+    for p in posts[:n] if n else posts:
+        date = f'<span class="cat">{esc(p.get("dt"))}</span>' if p.get("dt") else '<span class="cat">Article</span>'
+        rows.append(f'<a class="post-row" href="{u(p["p"])}"><span class="thumb"></span><span>{date}<span class="ttl">{esc(p.get("h1") or p.get("t"))}</span></span></a>')
+    return "\n".join(rows)
+
+
+def inner(page, pages_by_path, posts):
+    path = page["p"]
+    body_file = ROOT / "content" / "body" / f"{slug(path)}.html"
+    if body_file.exists():
+        main = f'<div class="prose">{fill(body_file.read_text(), path)}</div>'
+    else:
+        main = migrate_box(page)
+    if path == "/blogs/":
+        main = migrate_box(page) + f'<div class="stack" style="margin-top:32px">{post_rows(posts)}</div>'
+    if path == "/sitemap/":
+        links = "".join(f'<li><a href="{u(p["p"])}">{esc(p.get("h1") or p.get("t"))}</a></li>' for p in pages_by_path.values())
+        main = f'<ul class="prose">{links}</ul>'
+    h1 = page.get("h1") or (page.get("t") or "").split(" - ")[0].split(" | ")[0]
+    return f"""<div class="page-hero">
+  <div class="wrap">
+  {header(path)}
+  <p class="crumbs">{crumbs(path, pages_by_path)}</p>
+  <h1>{esc(h1)}</h1>
+  </div>
+</div>
+<main class="section"><div class="wrap">{main}</div></main>
+<section style="padding-bottom:96px"><div class="wrap"><div class="cta"><div><h2>Expert help for real change begins here</h2><p>Talk to admissions today. Same-day starts are often possible.</p></div><a class="btn btn-ink" href="tel:4432898606">Call (443) 289-8606</a></div></div></section>"""
+
+
+def main():
+    pages = json.loads((ROOT / "content" / "pages.json").read_text())
+    pages_by_path = {p["p"]: p for p in pages}
+    posts = sorted([p for p in pages if p["p"].startswith("/blog/")], key=lambda p: p.get("dt", ""), reverse=True)
+    home_tpl = (ROOT / "templates" / "home.html").read_text()
+    for page in pages:
+        path = page["p"]
+        if path == "/":
+            body = fill(home_tpl, path, {"LATEST_POSTS": post_rows(posts, 3)})
+            out = ROOT / "index.html"
+        else:
+            body = inner(page, pages_by_path, posts)
+            out = ROOT / path.strip("/") / "index.html"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(doc(page, body))
+    (ROOT / "404.html").write_text(doc({"p": "/404/", "t": "Page not found | Recovery 180", "m": "", "h1": "Page not found"}, inner({"p": "/404/", "t": "Page not found", "h1": "Page not found"}, pages_by_path, posts).replace(migrate_box({"p": "/404/"}), f'<p class="lead">This page doesn\'t exist on staging yet. <a href="{u("/sitemap/")}">See all pages</a>.</p>')))
+    print(f"Built {len(pages)} pages with BASE='{BASE}'")
+
+
+if __name__ == "__main__":
+    main()
