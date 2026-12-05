@@ -5,8 +5,7 @@ Reads content/pages.json (one entry per URL on recovery180md.com) and
 templates/, and writes a static page to <path>/index.html for each URL,
 so staging keeps the live site's URL structure.
 
-    python3 build.py                 # base path for GitHub Pages (/recovery180md)
-    BASE="" python3 build.py         # base path for a custom staging domain
+    python3 build.py    # writes the site to dist/ (Cloudflare Pages build command)
 
 To migrate a page, add its body HTML to content/body/<slug>.html
 (slug = the URL path with slashes turned into dashes, e.g.
@@ -14,12 +13,14 @@ locations-baltimore.html) and rebuild. Pages without a body file show a
 migration box with the live URL, title tag, and meta description.
 """
 import html
+import shutil
 import json
 import os
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-BASE = os.environ.get("BASE", "/recovery180md").rstrip("/")
+BASE = os.environ.get("BASE", "").rstrip("/")
+OUT = ROOT / "dist"
 LIVE = "https://recovery180md.com"
 
 ICONS = {
@@ -193,17 +194,21 @@ def main():
     pages_by_path = {p["p"]: p for p in pages}
     posts = sorted([p for p in pages if p["p"].startswith("/blog/")], key=lambda p: p.get("dt", ""), reverse=True)
     home_tpl = (ROOT / "templates" / "home.html").read_text()
+    shutil.rmtree(OUT, ignore_errors=True)
+    shutil.copytree(ROOT / "assets", OUT / "assets")
+    for f in ("robots.txt", "_headers"):
+        shutil.copy(ROOT / f, OUT / f)
     for page in pages:
         path = page["p"]
         if path == "/":
             body = fill(home_tpl, path, {"LATEST_POSTS": post_rows(posts, 3)})
-            out = ROOT / "index.html"
+            out = OUT / "index.html"
         else:
             body = inner(page, pages_by_path, posts)
-            out = ROOT / path.strip("/") / "index.html"
+            out = OUT / path.strip("/") / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(doc(page, body))
-    (ROOT / "404.html").write_text(doc({"p": "/404/", "t": "Page not found | Recovery 180", "m": "", "h1": "Page not found"}, inner({"p": "/404/", "t": "Page not found", "h1": "Page not found"}, pages_by_path, posts).replace(migrate_box({"p": "/404/"}), f'<p class="lead">This page doesn\'t exist on staging yet. <a href="{u("/sitemap/")}">See all pages</a>.</p>')))
+    (OUT / "404.html").write_text(doc({"p": "/404/", "t": "Page not found | Recovery 180", "m": "", "h1": "Page not found"}, inner({"p": "/404/", "t": "Page not found", "h1": "Page not found"}, pages_by_path, posts).replace(migrate_box({"p": "/404/"}), f'<p class="lead">This page doesn\'t exist on staging yet. <a href="{u("/sitemap/")}">See all pages</a>.</p>')))
     print(f"Built {len(pages)} pages with BASE='{BASE}'")
 
 

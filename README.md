@@ -2,7 +2,7 @@
 
 Staging rebuild of [recovery180md.com](https://recovery180md.com). Static HTML/CSS, no framework, no tracking.
 
-Every page carries `noindex, nofollow`, `robots.txt` blocks all crawlers, and each page's canonical points to the live URL, so staging can't compete with the live site in search.
+Hosted on Cloudflare Pages. Every page carries `noindex, nofollow` (in the HTML and as an `X-Robots-Tag` header from `_headers`), `robots.txt` blocks all crawlers, and each page's canonical points to the live URL, so staging can't compete with the live site in search.
 
 ## Structure
 
@@ -12,7 +12,8 @@ Every page carries `noindex, nofollow`, `robots.txt` blocks all crawlers, and ea
 | `content/pages.json` | Every URL on the live site: path, title tag, meta description, H1, publish date |
 | `content/body/<slug>.html` | Migrated body content for one page (empty until you add it) |
 | `assets/css/site.css` | All styles |
-| `build.py` | Generates `<path>/index.html` for every URL in `pages.json` |
+| `build.py` | Generates `dist/<path>/index.html` for every URL in `pages.json` |
+| `_headers` | Cloudflare Pages response headers (staging `noindex`) |
 
 URLs match the live site 1:1, so no redirects are needed at launch.
 
@@ -24,12 +25,18 @@ URLs match the live site 1:1, so no redirects are needed at launch.
 
 To change a title tag, meta description, or H1, edit `content/pages.json` and rebuild.
 
-## Build
+## Build and deploy
 
-```
-python3 build.py              # for GitHub Pages (served at /recovery180md/)
-BASE="" python3 build.py      # for a custom domain such as staging.recovery180md.com
-```
+Cloudflare Pages builds the site on every push to `main`:
+
+- Build command: `python3 build.py`
+- Build output directory: `dist`
+
+To preview locally: `python3 build.py && cd dist && python3 -m http.server`.
+
+## Before launch
+
+Remove the staging protections: the `noindex` meta tag and staging bar in `build.py`, the `X-Robots-Tag` line in `_headers`, and the `Disallow: /` line in `robots.txt`.
 
 ## Not migrated
 
