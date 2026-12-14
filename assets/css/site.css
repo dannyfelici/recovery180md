@@ -356,3 +356,12 @@ p{margin:0}
 .intake{margin-bottom:-110px}
 @media (max-width:1100px){.intake{margin-bottom:40px}}
 @media (max-width:640px){.intake{margin-bottom:24px}.step-actions{flex-direction:row}}
+
+/* Phone hero: show the whole house up top, text below on solid teal */
+@media (max-width:640px){
+  .hero{background:linear-gradient(180deg,#0E2A30 0,#0E2A30 86px,rgba(14,42,48,.35) 104px,rgba(14,42,48,0) 150px,rgba(14,42,48,0) 250px,rgba(14,42,48,.9) 310px,#0E2A30 336px),url(../img/taneytown-house.jpg) 50% 86px/auto 250px no-repeat,#0E2A30}
+  .hero .site-header{border-bottom:0}
+  .hero-body{padding-top:206px}
+  .hero-copy{gap:16px}
+  .pill{font-size:12px;padding:6px 12px}
+}
