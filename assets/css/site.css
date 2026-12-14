@@ -63,7 +63,7 @@ p{margin:0}
 
 /* Home hero */
 .hero-shell{padding:16px 16px 0}
-.hero{position:relative;border-radius:28px;padding:0 var(--pad);background-image:linear-gradient(90deg,rgba(7,28,33,.92) 0%,rgba(7,28,33,.72) 45%,rgba(7,28,33,.25) 100%),url(../img/baltimore-skyline.jpg);background-size:cover;background-position:center 35%}
+.hero{position:relative;border-radius:28px;padding:0 var(--pad);background-image:linear-gradient(180deg,rgba(7,28,33,.6) 0,rgba(7,28,33,0) 24%),linear-gradient(90deg,rgba(7,28,33,.92) 0%,rgba(7,28,33,.74) 45%,rgba(7,28,33,.38) 100%),url(../img/taneytown-house.jpg);background-size:cover;background-position:62% 45%}
 .hero-body{display:flex;flex-wrap:wrap;gap:48px;align-items:flex-end;justify-content:space-between;padding-top:72px}
 .hero-copy{flex:1 1 520px;max-width:640px;padding-bottom:96px;display:flex;flex-direction:column;gap:24px}
 .pill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px}
