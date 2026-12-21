@@ -115,6 +115,140 @@ def share_image(page):
 <meta name="twitter:image" content="{SITE_URL}/assets/img/share.png">"""
 
 
+
+# ---------- Structured data (JSON-LD) ----------
+PAGES = {}  # path -> page entry, filled in main()
+ORG_ID = f"{LIVE}/#organization"
+ADMISSIONS_PHONE = "+1-443-289-8606"
+# Each home's details for LocalBusiness markup. Keep these matching each Google Business Profile.
+SCHEMA_LOCATIONS = {
+    "/locations/baltimore/": {
+        "name": "Recovery 180 Baltimore", "street": "3220 Southern Ave", "city": "Baltimore", "zip": "21214",
+        "phone": "+1-410-457-3679", "geo": (39.3434248, -76.5638645), "open247": True,
+        "map": "https://www.google.com/maps?cid=15195200708822813043",
+    },
+    "/locations/quantico/": {"name": "Recovery 180 Quantico", "street": "5438 Sandy Hill Rd", "city": "Quantico", "zip": "21856"},
+    "/locations/taneytown/": {"name": "Recovery 180 Taneytown", "street": "162 W Baltimore St", "city": "Taneytown", "zip": "21787"},
+}
+
+
+def _address(loc):
+    return {"@type": "PostalAddress", "streetAddress": loc["street"], "addressLocality": loc["city"],
+            "addressRegion": "MD", "postalCode": loc["zip"], "addressCountry": "US"}
+
+
+def _clinic(path, loc):
+    node = {
+        "@type": "MedicalClinic", "@id": f"{LIVE}{path}#clinic", "name": loc["name"], "url": f"{LIVE}{path}",
+        "image": f"{SITE_URL}/assets/img/share.png", "telephone": loc.get("phone", ADMISSIONS_PHONE),
+        "address": _address(loc), "parentOrganization": {"@id": ORG_ID},
+        "medicalSpecialty": "Psychiatric", "isAcceptingNewPatients": True,
+        "description": "Low-intensity residential addiction treatment (ASAM 3.1) with structured sober living.",
+    }
+    if "geo" in loc:
+        node["geo"] = {"@type": "GeoCoordinates", "latitude": loc["geo"][0], "longitude": loc["geo"][1]}
+    if loc.get("open247"):
+        node["openingHoursSpecification"] = {"@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+            "opens": "00:00", "closes": "23:59"}
+    if "map" in loc:
+        node["hasMap"] = loc["map"]
+    return node
+
+
+def _organization():
+    return {
+        "@type": ["MedicalOrganization", "Organization"], "@id": ORG_ID, "name": "Recovery 180",
+        "alternateName": "Recovery180", "url": f"{LIVE}/",
+        "logo": {"@type": "ImageObject", "url": f"{SITE_URL}/assets/img/logo.png"},
+        "image": f"{SITE_URL}/assets/img/share.png",
+        "description": "Low-intensity residential addiction treatment (ASAM 3.1) and structured sober living in Maryland. Accepts all forms of Maryland Medicaid.",
+        "telephone": ADMISSIONS_PHONE, "email": "admissions@recovery180md.com",
+        "areaServed": {"@type": "State", "name": "Maryland"},
+        "contactPoint": {"@type": "ContactPoint", "contactType": "admissions", "telephone": ADMISSIONS_PHONE,
+                         "email": "admissions@recovery180md.com", "areaServed": "US-MD", "availableLanguage": "English",
+                         "hoursAvailable": {"@type": "OpeningHoursSpecification",
+                             "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+                             "opens": "00:00", "closes": "23:59"}},
+        "department": [{"@id": f"{LIVE}{p}#clinic"} for p in SCHEMA_LOCATIONS],
+    }
+
+
+def _breadcrumbs(path):
+    items = [("Home", "/")]
+    acc = "/"
+    for part in [p for p in path.strip("/").split("/") if p]:
+        acc += part + "/"
+        if acc == "/blog/":
+            items.append(("Blog", "/blogs/"))
+            continue
+        entry = PAGES.get(acc)
+        if entry is None and acc != path:
+            continue
+        name = (entry or {}).get("h1") or ((entry or {}).get("t") or part).split(" | ")[0].split(" - ")[0]
+        items.append((name, acc))
+    return {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i + 1, "name": html.unescape(n), "item": f"{LIVE}{p}"} for i, (n, p) in enumerate(items)]}
+
+
+def _faq(body):
+    qa = []
+    for q, a in re.findall(r"<details(?![^>]*menu-toggle)[^>]*>\s*<summary[^>]*>(.*?)</summary>(.*?)</details>", body, flags=re.S):
+        q = html.unescape(re.sub(r"<[^>]+>", "", q)).strip()
+        a = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", a))).strip()
+        if q.endswith("?") and a:  # only real questions; collapsible feature lists are not FAQs
+            qa.append({"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}})
+    return {"@type": "FAQPage", "mainEntity": qa} if qa else None
+
+
+def schema_for(page, body):
+    path = page["p"]
+    if path == "/404/":
+        return ""
+    url = f"{LIVE}{path}"
+    title = (page.get("t") or "").strip()
+    graph = [_organization(),
+             {"@type": "WebSite", "@id": f"{LIVE}/#website", "url": f"{LIVE}/", "name": "Recovery 180", "publisher": {"@id": ORG_ID}}]
+    page_type = "WebPage"
+    if path.startswith("/blog/"):
+        page_type = "WebPage"
+        post = {"@type": "BlogPosting", "@id": f"{url}#article", "headline": html.unescape(page.get("h1") or title),
+                "description": page.get("m", ""), "mainEntityOfPage": {"@id": url},
+                "author": {"@id": ORG_ID}, "publisher": {"@id": ORG_ID}, "inLanguage": "en-US"}
+        if page.get("dt"):
+            post["datePublished"] = page["dt"]
+        if page.get("img", "").startswith("/"):
+            post["image"] = f"{SITE_URL}{page['img']}"
+        graph.append(post)
+    elif path in ("/contact/", "/verify-insurance/"):
+        page_type = "ContactPage"
+    elif path == "/about/" or path == "/about/staff/":
+        page_type = "AboutPage"
+    elif path in ("/blogs/",):
+        page_type = "CollectionPage"
+    elif path.startswith(("/treatment/", "/addiction-treatment/", "/sober-living")):
+        page_type = "MedicalWebPage"
+    webpage = {"@type": page_type, "@id": f"{url}#webpage", "url": url, "name": html.unescape(title),
+               "description": page.get("m", ""), "isPartOf": {"@id": f"{LIVE}/#website"},
+               "about": {"@id": ORG_ID}, "inLanguage": "en-US"}
+    if path != "/":
+        crumbs = _breadcrumbs(path)
+        crumbs["@id"] = f"{url}#breadcrumb"
+        webpage["breadcrumb"] = {"@id": crumbs["@id"]}
+        graph.append(crumbs)
+    graph.append(webpage)
+    if path in SCHEMA_LOCATIONS:
+        graph.append(_clinic(path, SCHEMA_LOCATIONS[path]))
+    elif path in ("/", "/locations/"):
+        graph += [_clinic(p, l) for p, l in SCHEMA_LOCATIONS.items()]
+    faq = _faq(body)
+    if faq:
+        faq["@id"] = f"{url}#faq"
+        graph.append(faq)
+    data = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=1)
+    return '<script type="application/ld+json">\n' + data.replace("</", "<\\/") + "\n</script>"
+
+
 def doc(page, body):
     title = page.get("t") or "Recovery 180"
     return f"""<!doctype html>
@@ -132,6 +266,7 @@ def doc(page, body):
 <meta property="og:description" content="{esc(page.get('m'))}">
 <meta property="og:url" content="{LIVE}{page['p']}">
 {share_image(page)}
+{schema_for(page, body)}
 <link rel="icon" href="{u('/assets/img/logo.png')}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -359,6 +494,7 @@ def reviews_html():
 def main():
     pages = json.loads((ROOT / "content" / "pages.json").read_text())
     pages_by_path = {p["p"]: p for p in pages}
+    PAGES.update(pages_by_path)
     posts = sorted([p for p in pages if p["p"].startswith("/blog/")], key=lambda p: p.get("dt", ""), reverse=True)
     home_tpl = (ROOT / "templates" / "home.html").read_text()
     shutil.rmtree(OUT, ignore_errors=True)

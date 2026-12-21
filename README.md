@@ -39,6 +39,10 @@ Cloudflare Workers (static assets) builds and deploys the site on every push to 
 
 To preview locally: `python3 build.py && cd dist && python3 -m http.server`.
 
+## Structured data
+
+`build.py` adds JSON-LD to every page: the organization (MedicalOrganization) and website, breadcrumbs, a MedicalClinic for each home (`SCHEMA_LOCATIONS`), BlogPosting on posts, MedicalWebPage on treatment pages, and FAQPage wherever a page has question-and-answer toggles. URLs in the markup already use the live domain. Keep each home's name, address, and phone in `SCHEMA_LOCATIONS` matching its Google Business Profile.
+
 ## Before launch
 
 Build with `SITE_URL=https://recovery180md.com` (or change its default in `build.py`) so share previews point at the live domain. Remove the staging protections: the `noindex` meta tag and staging bar in `build.py`, the `X-Robots-Tag` line in `_headers`, and the `Disallow: /` line in `robots.txt`.
