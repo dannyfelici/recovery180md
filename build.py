@@ -158,7 +158,7 @@ def _clinic(path, loc):
 
 def _organization():
     return {
-        "@type": ["MedicalOrganization", "Organization"], "@id": ORG_ID, "name": "Recovery 180",
+        "@type": "Organization", "@id": ORG_ID, "name": "Recovery 180",
         "alternateName": "Recovery180", "url": f"{LIVE}/",
         "logo": {"@type": "ImageObject", "url": f"{SITE_URL}/assets/img/logo.png"},
         "image": f"{SITE_URL}/assets/img/share.png",
